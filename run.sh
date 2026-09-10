@@ -1,1 +1,2 @@
-./VirtoCommerce.Platform.sh
+./VirtoCommerce.Platform.sh &
+./management.sh
