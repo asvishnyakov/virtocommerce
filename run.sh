@@ -1,2 +1,1 @@
-./VirtoCommerce.Platform.sh &
-./serena.sh
+./VirtoCommerce.Platform.sh
