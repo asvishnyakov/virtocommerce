@@ -1,5 +1,5 @@
 #!/bin/sh
 unset HISTFILE
 set +o history
-docker compose up | lolcat
+docker compose up -d
 exec bash
