@@ -11,8 +11,3 @@ elasticsearch.password: ${KIBANA_PASSWORD}
 
 elasticsearch.ssl.certificateAuthorities: /usr/share/kibana/config/certs/ca/ca.crt
 elasticsearch.ssl.verificationMode: certificate
-
-enterpriseSearch.host: https://enterprise-search:3002
-
-enterpriseSearch.ssl.certificateAuthorities: /usr/share/kibana/config/certs/ca/ca.crt
-enterpriseSearch.ssl.verificationMode: certificate
