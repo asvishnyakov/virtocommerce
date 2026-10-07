@@ -21,3 +21,5 @@ xpack.security.transport.ssl.certificate_authorities: /usr/share/elasticsearch/c
 xpack.security.transport.ssl.verification_mode: certificate
 
 xpack.license.self_generated.type: basic
+
+xpack.ml.enabled: false

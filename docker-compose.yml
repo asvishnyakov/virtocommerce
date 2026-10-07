@@ -13,8 +13,6 @@ volumes:
     driver: local
   kibana:
     driver: local
-  enterprise-search:
-    driver: local
   redis:
     driver: local
 
@@ -25,8 +23,9 @@ services:
       - mssql:/var/opt/mssql
     environment: 
       - "ACCEPT_EULA=Y"
-      - "SA_PASSWORD=${MSSQL_SERVER_PASSWORD}"
-    mem_limit: 2147483648
+      - "MSSQL_SA_PASSWORD=${MSSQL_SERVER_PASSWORD}"
+      - "MSSQL_MEMORY_LIMIT_MB=768"
+    mem_limit: 1073741824
     networks:
       - virtocommerce
     ports:
@@ -36,11 +35,12 @@ services:
 
   postgres:
     image: postgres:${POSTGRES_VERSION}
+    command: postgres -c shared_buffers=32MB
     volumes:
       - postgres:/var/lib/postgresql
     environment:
-      - "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}"    
-    mem_limit: 268435456
+      - "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}"
+    mem_limit: 134217728
     networks:
       - virtocommerce
     ports:
@@ -83,17 +83,9 @@ services:
           "      - localhost\n"\
           "    ip:\n"\
           "      - 127.0.0.1\n"\
-          "  - name: enterprise-search\n"\
-          "    dns:\n"\
-          "      - enterprise-search\n"\
-          "      - localhost\n"\
-          "    ip:\n"\
-          "      - 127.0.0.1\n"\
           > config/certs/instances.yml;
           bin/elasticsearch-certutil cert --silent --pem -out config/certs/certs.zip --in config/certs/instances.yml --ca-cert config/certs/ca/ca.crt --ca-key config/certs/ca/ca.key;
           unzip config/certs/certs.zip -d config/certs;
-          openssl pkcs12 -export -in config/certs/enterprise-search/enterprise-search.crt -inkey config/certs/enterprise-search/enterprise-search.key -out config/certs/enterprise-search/enterprise-search.p12 -name enterprise-search -passout pass:${ENTERPRISE_SEARCH_PASSWORD};
-          /usr/share/elasticsearch/jdk/bin/keytool -importkeystore -srckeystore config/certs/enterprise-search/enterprise-search.p12 -srcstoretype PKCS12 -srcstorepass ${ENTERPRISE_SEARCH_PASSWORD} -destkeystore config/certs/enterprise-search/enterprise-search.jks -deststorepass ${ENTERPRISE_SEARCH_PASSWORD} -alias enterprise-search;
         fi;
         echo "Setting file permissions"
         chown -R root:root config/certs;
@@ -108,7 +100,7 @@ services:
     networks:
       - virtocommerce
     healthcheck:
-      test: ["CMD-SHELL", "[ -f config/certs/elastic-search/elastic-search.crt ] && [ -f config/certs/kibana/kibana.crt ] && [ -f config/certs/enterprise-search/enterprise-search.jks ]"]
+      test: ["CMD-SHELL", "[ -f config/certs/elastic-search/elastic-search.crt ] && [ -f config/certs/kibana/kibana.crt ]"]
       interval: 1s
       timeout: 5s
       retries: 120
@@ -124,7 +116,8 @@ services:
       - elastic-search:/usr/share/elasticsearch/data
     environment:
       - ELASTIC_PASSWORD=${ELASTIC_SEARCH_PASSWORD}
-    mem_limit: 2684354560
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    mem_limit: 1073741824
     ulimits:
       memlock:
         soft: -1
@@ -171,43 +164,12 @@ services:
       timeout: 10s
       retries: 120
 
-  enterprise-search:
-    depends_on:
-      elastic-search:
-        condition: service_healthy
-      kibana:
-        condition: service_healthy
-    image: docker.elastic.co/enterprise-search/enterprise-search:${ELASTIC_SEARCH_VERSION}
-    volumes:
-      - ./enterprise-search.yml:/usr/share/enterprise-search/config/enterprise-search.yml
-      - elastic-certs:/usr/share/enterprise-search/config/certs
-      - enterprise-search:/usr/share/enterprise-search/config
-    environment:
-      - ELASTIC_SEARCH_PASSWORD=${ELASTIC_SEARCH_PASSWORD}
-      - ENTERPRISE_SEARCH_ENCRYPTION_KEYS=${ENTERPRISE_SEARCH_ENCRYPTION_KEYS}
-      - ENTERPRISE_SEARCH_PASSWORD=${ENTERPRISE_SEARCH_PASSWORD}
-    mem_limit: 1073741824
-    networks:
-      - virtocommerce
-    ports:
-      - 127.0.0.1:${ENTERPRISE_SEARCH_PORT}:3002
-    restart: unless-stopped
-    healthcheck:
-      test:
-        [
-            "CMD-SHELL",
-            "curl -s --cacert /usr/share/enterprise-search/config/certs/ca/ca.crt -I https://localhost:3002 | grep -q 'HTTP/1.1 302 Found'",
-        ]
-      interval: 10s
-      timeout: 10s
-      retries: 120
-
   redis:
     image: redis:${REDIS_VERSION}
-    command: redis-server --save "" --appendonly no --maxmemory 512mb --maxmemory-policy allkeys-lru --requirepass ${REDIS_PASSWORD}
+    command: redis-server --save "" --appendonly no --maxmemory 96mb --maxmemory-policy allkeys-lru --requirepass ${REDIS_PASSWORD}
     volumes:
       - redis:/data
-    mem_limit: 268435456
+    mem_limit: 134217728
     networks:
       - virtocommerce
     ports:
