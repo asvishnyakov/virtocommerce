@@ -2,5 +2,5 @@
 unset HISTFILE
 set +o history
 nvm use
-yarn dev:expose | lolcat
+yarn dev:expose
 exec bash

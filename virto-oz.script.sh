@@ -2,5 +2,5 @@
 unset HISTFILE
 set +o history
 nvm use
-yarn dev | lolcat
+yarn dev
 exec bash
