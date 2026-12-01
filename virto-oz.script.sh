@@ -2,5 +2,5 @@
 unset HISTFILE
 set +o history
 nvm use
-yarn dev
+yarn workspace frontend dev
 exec bash
